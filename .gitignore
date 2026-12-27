@@ -1,0 +1,17 @@
+# 本地工具记录
+.workbuddy/
+.idea/
+.vscode/
+*.log
+Thumbs.db
+.DS_Store
+
+# 开发者工具私有配置与本地环境
+project.private.config.json
+.env
+.env.*
+!.env.example
+
+# 本地构建产物
+/dist/
+/build/
