@@ -1,17 +1,22 @@
 module.exports = {
   width: 1080, height: 1920, towerHP: 100, towerOptions: [50, 100, 200],
-  roundDuration: 90, countdown: 3, resultTime: 8, MAX_UNITS: 160,
+  roundDuration: 90, countdown: 3, MAX_UNITS: 160,
   globalCd: 0.6, towerY: [1780, 140], spawnOffset: 200,
   sampleInterval: 1, clusterRadius: 180, clusterCount: 8,
   weights: { soldier: 40, archer: 25, allrounder: 20, guard: 15 },
+  skills: {
+    heal: {name:"回血",title:"友军 +35",radius:185,cd:9,amount:35,color:"#63ffad"},
+    frost: {name:"减速",title:"减速 40% · 3秒",radius:210,cd:8,duration:3,slow:0.4,color:"#87e8ff"},
+    flag: {name:"伤害",title:"投旗 · 45伤害",radius:170,cd:10,damage:45,flight:0.85,color:"#ffbb41"}
+  },
   roles: {
-    allrounder: { name: "班长", title: "全能选手", hp: 120, damage: 12, rate: 1, range: 140, speed: 70, cd: 4, heal: 6, period: 2 },
+    allrounder: { name: "班长", title: "全队指挥", hp: 130, damage: 10, rate: 1, range: 130, speed: 70, cd: 5, aura: { radius: 170, rateBonus: 0.25 } },
     archer: { name: "学委", title: "弓箭手", hp: 65, damage: 16, rate: 0.9, range: 320, speed: 85, cd: 3 },
-    guard: { name: "体委", title: "前排护盾", hp: 220, damage: 8, rate: 0.7, range: 70, speed: 55, cd: 5, reduction: 0.2 },
+    guard: { name: "体委", title: "破阵前锋", hp: 240, damage: 10, rate: 0.7, range: 85, speed: 62, cd: 5, reduction: 0.25, charge: { radius: 90, knockback: 30, damageRatio: 0.6 } },
     controller: { name: "纪律委员", title: "控场", hp: 95, damage: 9, rate: 0.65, range: 180, speed: 75, cd: 4.5, slow: 0.4, duration: 1.5 },
     burst: { name: "课代表", title: "范围输出", hp: 60, damage: 14, rate: 0.55, range: 260, speed: 70, cd: 5, radius: 90, splash: 0.5 },
     support: { name: "文艺委员", title: "辅助", hp: 80, damage: 5, rate: 0.8, range: 200, speed: 80, cd: 4.5, period: 2, radius: 150, heal: 10 },
-    soldier: { name: "普通同学", title: "基础兵", hp: 70, damage: 7, rate: 1, range: 70, speed: 90, cd: 1.2 }
+    soldier: { name: "普通同学", title: "快反补位", hp: 55, damage: 7, rate: 1, range: 70, speed: 100, cd: 2.4, count: 2 }
   },
   difficulty: {
     easy: { name: "轻松", interval: 4, hp: 0.8, damage: 0.8, counter: 0, pool: ["soldier","archer","guard"] },

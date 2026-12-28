@@ -30,7 +30,7 @@ function loop() {
   pending = true;
   requestAnimationFrame(loop);
 }
-tt.onHide(() => { running = false; });
+tt.onHide(() => { running = false; cancelInput(); });
 tt.onShow(() => {
   last = Date.now();
   running = true;
@@ -39,7 +39,30 @@ tt.onShow(() => {
 function touch(point, down) {
   if (running && point) game.touch((point.clientX - offsetX) / scale, (point.clientY - offsetY) / scale, down);
 }
-tt.onTouchStart(event => touch(event.touches[0], true));
-tt.onTouchEnd(event => touch(event.changedTouches[0], false));
+let activeId=null;
+function cancelInput() {
+  activeId=null;
+  game.cancelTouch();
+}
+function activePoint(points) {
+  for (let i=0;i<points.length;i++) {
+    if (points[i].identifier===activeId) return points[i];
+  }
+}
+tt.onTouchStart(event => {
+  if (!running || activeId!==null) return;
+  const point=(event.changedTouches || event.touches)[0];
+  if (!point) return;
+  activeId=point.identifier;
+  touch(point,true);
+});
+tt.onTouchMove(event => touch(activePoint(event.touches),"move"));
+tt.onTouchEnd(event => {
+  const point=activePoint(event.changedTouches);
+  if (!point) return;
+  activeId=null;
+  touch(point,false);
+});
+if (tt.onTouchCancel) tt.onTouchCancel(cancelInput);
 if (tt.onKeyDown) tt.onKeyDown(event => game.key(event.key));
 loop();
