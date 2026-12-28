@@ -31,7 +31,8 @@ function loop() {
   requestAnimationFrame(loop);
 }
 tt.onHide(() => { running = false; cancelInput(); });
-tt.onShow(() => {
+tt.onShow(info => {
+  game.onShow(info);
   last = Date.now();
   running = true;
   if (!pending) requestAnimationFrame(loop);

@@ -18,6 +18,7 @@ function require(path) {
 
 const previewFiles = [
   "js/config.js",
+  "js/sidebar.js",
   "js/systems/ai.js",
   "js/systems/combat.js",
   "js/systems/skills.js",

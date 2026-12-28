@@ -110,6 +110,34 @@ module.exports = function createHud({C,world,art,keys,levels,zone,input,validAim
       label(c,"×",x,y,52,"#ffada0");
     }
   }
+  const gift={x:176,y:1556,w:728,h:112,action:"gift"};
+  const giftMenu=menu.concat(gift);
+  const dialog=[
+    {x:198,y:1030,w:684,h:124,action:"visit"},
+    {x:300,y:1170,w:480,h:104,action:"dismiss"}
+  ];
+  function menuOptions() {
+    const s=world.sidebar;
+    if (!s.available || s.claimed) return menu;
+    return s.open ? dialog : giftMenu;
+  }
+  function drawGift(c) {
+    const s=world.sidebar;
+    if (!s.available || s.claimed) return;
+    box(c,gift.x,gift.y,gift.w,gift.h,ink,28);
+    label(c,s.returned?"★  领取金星队旗":"★  侧边栏礼包",540,1612,46,gold);
+    if (!s.open) return;
+    box(c,0,0,1080,1920,"rgba(15,33,54,0.65)");
+    box(c,112,606,856,714,paper,42,9);
+    label(c,"侧边栏礼包",540,700,68);
+    label(c,"★  金星队旗  ★",540,803,52,"#a55810");
+    label(c,s.returned?"已从侧边栏返回，点击领取":s.error?"跳转失败，请重试或手动打开侧边栏":"从抖音首页侧边栏打开《下课决胜局》",540,891,39,ink,790);
+    label(c,"本次游戏内生效 · 仅改变我方旗帜外观",540,960,34,blue);
+    const button=dialog[0];
+    box(c,button.x,button.y,button.w,button.h,gold,24,5);
+    label(c,s.returned?"领取奖励":"去首页侧边栏",540,1092,52);
+    label(c,"关闭",540,1222,42);
+  }
   function drawMenu(c) {
     box(c,57,372,966,1176,ink,62);
     box(c,57,350,966,1176,paper,62,10);
@@ -126,6 +154,7 @@ module.exports = function createHud({C,world,art,keys,levels,zone,input,validAim
       label(c,title,b.x+b.w/2,b.y+b.h/2,start?66:50);
     }
     label(c,"上排拖到己方半场派人 · 下排拖到操场放技能",540,1260,38);
+    drawGift(c);
   }
   function drawControls(c) {
     box(c,0,1590,1080,330,ink);
@@ -176,7 +205,7 @@ module.exports = function createHud({C,world,art,keys,levels,zone,input,validAim
   }
 
   return {
-    buttons,area,menu,settingsButton,pauseButtons,results,battleControls,
+    menuOptions,buttons,area,menu,settingsButton,pauseButtons,results,battleControls,
     drawMenu,drawControls,drawDeployment,drawEffects,drawAction,drawPause,drawResult
   };
 };

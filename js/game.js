@@ -3,7 +3,7 @@ const playerRoles=["allrounder","archer","guard","soldier"];
 const keys=playerRoles.concat(Object.keys(C.skills));
 const levels = Object.keys(C.difficulty);
 // 重开时替换整局状态，各模块始终经 world.state 访问当前对局。
-const world={state:null};
+const world={state:null,sidebar:require("./sidebar.js")()};
 const art=require("./render/canvas.js")(C);
 const {ink,paper,box,label,fieldY}=art;
 const {field,drawTower,drawTowerHealth}=require("./render/arena.js")({C,world,art});
@@ -111,6 +111,13 @@ function update(dt) {
   }
 }
 function handleAction(action) {
+  const sidebar=world.sidebar;
+  if (action==="gift") {
+    sidebar.error=false;
+    sidebar.open=true;
+  }
+  if (action==="dismiss") sidebar.open=false;
+  if (action==="visit") sidebar.activate();
   if (action==="pause") state.paused=true;
   if (action==="resume") state.paused=false;
   if (action==="next") resetRound();
@@ -133,7 +140,7 @@ function touch(x,y,action) {
     if (input.drag) { input.drag.x=x; input.drag.y=y; }
     return;
   }
-  const options=state.phase==="menu" ? menu : state.phase==="result" ? results :
+  const options=state.phase==="menu" ? hud.menuOptions() : state.phase==="result" ? results :
     state.paused ? pauseButtons : battleControls;
   const item=options.find(b=>x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h);
   if (action===true) {
@@ -166,16 +173,28 @@ function key(value) {
   if (/^[1-4]$/.test(value)) spawnPlayerUnit(keys[Number(value)-1]);
 }
 function init(canvas) {
-  background=tt.createOffscreenCanvas({type:"2d",width:1080,height:1920});
-  background.width=1080;
-  background.height=1920;
-  field(background.getContext("2d"));
+  // 部分小游戏运行时只提供 createCanvas，第二张画布用于缓存操场。
+  const cache=typeof tt.createOffscreenCanvas==="function"
+    ? tt.createOffscreenCanvas({type:"2d",width:C.width,height:C.height})
+    : tt.createCanvas();
+  background=null;
+  if (cache && cache!==canvas) {
+    cache.width=C.width;
+    cache.height=C.height;
+    const context=cache.getContext("2d");
+    if (context) {
+      field(context);
+      background=cache;
+    }
+  }
   resetRound();
   state.phase="menu";
+  world.sidebar.check();
 }
 
 function draw(c) {
-  c.drawImage(background,0,0);
+  if (background) c.drawImage(background,0,0);
+  else field(c);
   if (state.phase==="menu") return drawMenu(c);
   drawTower(c,1);
   drawTower(c,0);
@@ -194,4 +213,4 @@ function draw(c) {
   else if (state.paused) drawPause(c);
   else drawAction(c,settingsButton);
 }
-module.exports={init,resetRound,setDifficulty,setTowerHP,spawnPlayerUnit,getState:()=>state,update,draw,touch,cancelTouch,key};
+module.exports={onShow:world.sidebar.onShow,init,resetRound,setDifficulty,setTowerHP,spawnPlayerUnit,getState:()=>state,update,draw,touch,cancelTouch,key};

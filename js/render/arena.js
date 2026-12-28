@@ -88,6 +88,10 @@ module.exports = function createArena({C,world,art}) {
     facet(c,ink,[86,-167,168,-157+wave,152,-131+wave,164,-105+wave,86,-116]);
     facet(c,t.flash?"white":skin.body,[92,-161,159,-153+wave,144,-131+wave,155,-112+wave,92,-121]);
     label(c,side?"二":"一",119,-140+wave/2,32,paper);
+    if (side===0 && world.sidebar.claimed) {
+      dot(c,88,-171,23,ink);
+      label(c,"★",88,-171,38,art.gold);
+    }
     c.restore();
   }
   function drawTowerHealth(c,side) {
