@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>游戏自动检查</title>
+<h1>游戏自动检查</h1>
+<pre id="report">正在加载游戏模块…</pre>
+<canvas id="preview" hidden width="1080" height="1920"></canvas>
+<script>
+window.addEventListener("error", event => {
+  document.title = "FAIL";
+  document.getElementById("report").textContent = event.message || "脚本加载失败";
+});
+</script>
+<script src="../preview/modules.js"></script>
+<script src="../preview/platform.js"></script>
+<script src="smoke.js"></script>
+</html>

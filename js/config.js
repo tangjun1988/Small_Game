@@ -10,13 +10,13 @@ module.exports = {
     flag: {name:"伤害",title:"投旗 · 45伤害",radius:170,cd:10,damage:45,flight:0.85,color:"#ffbb41"}
   },
   roles: {
-    allrounder: { name: "班长", title: "全队指挥", hp: 130, damage: 10, rate: 1, range: 130, speed: 70, cd: 5, aura: { radius: 170, rateBonus: 0.25 } },
-    archer: { name: "学委", title: "弓箭手", hp: 65, damage: 16, rate: 0.9, range: 320, speed: 85, cd: 3 },
-    guard: { name: "体委", title: "破阵前锋", hp: 240, damage: 10, rate: 0.7, range: 85, speed: 62, cd: 5, reduction: 0.25, charge: { radius: 90, knockback: 30, damageRatio: 0.6 } },
+    allrounder: { name: "班长", title: "合册压阵", hp: 130, damage: 11, rate: 1, range: 120, speed: 74, cd: 5.5 },
+    archer: { name: "学委", title: "弓箭手", hp: 62, damage: 14, rate: 0.9, range: 320, speed: 82, cd: 3.5, towerRatio: 1.4 },
+    guard: { name: "体委", title: "破阵前锋", hp: 260, damage: 9, rate: 0.65, range: 85, speed: 58, cd: 5, reduction: 0.3, charge: { radius: 90, knockback: 30, damageRatio: 0.6 } },
     controller: { name: "纪律委员", title: "控场", hp: 95, damage: 9, rate: 0.65, range: 180, speed: 75, cd: 4.5, slow: 0.4, duration: 1.5 },
     burst: { name: "课代表", title: "范围输出", hp: 60, damage: 14, rate: 0.55, range: 260, speed: 70, cd: 5, radius: 90, splash: 0.5 },
     support: { name: "文艺委员", title: "辅助", hp: 80, damage: 5, rate: 0.8, range: 200, speed: 80, cd: 4.5, period: 2, radius: 150, heal: 10 },
-    soldier: { name: "普通同学", title: "快反补位", hp: 55, damage: 7, rate: 1, range: 70, speed: 100, cd: 2.4, count: 2 }
+    soldier: { name: "普通同学", title: "快反补位", hp: 90, damage: 10, rate: 1, range: 65, speed: 110, cd: 2.2 }
   },
   difficulty: {
     easy: { name: "轻松", interval: 4, hp: 0.8, damage: 0.8, counter: 0, pool: ["soldier","archer","guard"] },

@@ -15,3 +15,7 @@ project.private.config.json
 # 本地构建产物
 /dist/
 /build/
+
+# 本地设计草稿、历史资料和实验记录
+/docs/
+/experiments/
