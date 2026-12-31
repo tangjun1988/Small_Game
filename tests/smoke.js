@@ -19,6 +19,8 @@
   function play(difficulty) {
     let seed = 42;
     Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    tap(540,444);
+    check(!input.showProfiles && game.getState().phase==="menu","主菜单仍可误开人物简介");
     game.setDifficulty(difficulty);
     tap(540, 1400);
     const round = game.getState();
@@ -30,8 +32,28 @@
     tap(100, 60);
     check(round.paused, "暂停失败");
     drawFrame();
+    const remaining=round.timer;
+    tap(540, 1270);
+    drawFrame();
+    game.update(1);
+    check(input.showProfiles && round.paused && round.timer===remaining, "人物简介未保持暂停");
+    tap(540, 1540);
+    drawFrame();
+    check(!input.showProfiles && round.paused, "返回设置后意外恢复");
     tap(540, 940);
     check(!round.paused, "恢复失败");
+
+    const names=Object.values(config.roles).map(role=>role.name);
+    const cards=[];
+    const fill=ctx.fillText;
+    try {
+      ctx.fillText=function(value,x,y,...args) {
+        if (y>=1600 && y<1740) cards.push(value);
+        return fill.call(this,value,x,y,...args);
+      };
+      drawFrame();
+    } finally { ctx.fillText=fill; }
+    check(cards.length===4 && cards.every(name=>names.includes(name)),"角色卡只应绘制四个姓名");
 
     // 依次拖动四张职业卡与三张技能卡，检查预览、投放和冷却。
     for (let i = 0; i < 7; i++) {

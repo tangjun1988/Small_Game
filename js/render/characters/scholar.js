@@ -61,6 +61,10 @@ module.exports = function createScholar({world,art,C,bins,bucket}) {
   function drawScholar(c,u,look,color,step) {
     const now=world.state.time, down=u.hp<=0;
     const fired=u.arrow?now-u.arrow.time:Infinity;
+    if (!down && fired<0.18) {
+      const angle=Math.atan2(u.arrow.tx-u.arrow.x,Math.abs(u.arrow.ty-u.arrow.y));
+      c.rotate(angle*0.24*(1-fired/0.18));
+    }
     const siege=!down && u.towerShotUntil>now;
     const hitShift=u.flash?Math.min(1,u.flash/0.12):0;
     const sway=step/4, skin=u.flash?paper:"#ffdaaa";

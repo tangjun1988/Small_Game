@@ -4,9 +4,16 @@ const keys=playerRoles.concat(Object.keys(C.skills));
 const levels = Object.keys(C.difficulty);
 // 重开时替换整局状态，各模块始终经 world.state 访问当前对局。
 const world={state:null,sidebar:require("./sidebar.js")()};
-const art=require("./render/canvas.js")(C);
+const theme=require("./render/theme.js")();
+const art=require("./render/canvas.js")(C,theme);
+const cache=require("./render/cache.js")();
+const feedback=require("./render/feedback.js")({C,world,art,theme});
+const campus=require("./render/campus.js")({art,theme});
 const {ink,paper,box,label,fieldY}=art;
-const {field,drawTower,drawTowerHealth}=require("./render/arena.js")({C,world,art});
+const arena=require("./render/arena.js")({C,world,art,campus});
+const {field}=arena;
+const gates=require("./render/gates.js")({C,world,art,theme,cache,feedback});
+const {drawTower,drawTowerHealth}=C.visual.v17Units?gates:arena;
 const freeUnits=[], freeTexts=[];
 const combat=require("./systems/combat.js")({C,world,freeTexts,fieldY});
 const {battle,findTarget,bucket,bins,hit,restore,floatText}=combat;
@@ -14,17 +21,20 @@ const {battle,findTarget,bucket,bins,hit,restore,floatText}=combat;
 let ai=require("./systems/ai.js")({C,world,spawn});
 const {castSkill,advanceSkills}=require("./systems/skills.js")({C,world,fieldY,validAim,hit,restore,floatText});
 const {drawScholar,pencil}=require("./render/characters/scholar.js")({world,art,C,bins,bucket});
-const motion=require("./render/motion.js")({world,findTarget,art,pencil});
+const motion=require("./render/motion.js")({C,world,findTarget,art,pencil});
 const {drawRoleEffects}=motion;
 const drawCommander=require("./render/characters/commander.js")({world,art,motion});
 const drawGuardian=require("./render/characters/guardian.js")({world,art,motion});
 const drawRunner=require("./render/characters/runner.js")({world,art,motion});
-const units=require("./render/units.js")({world,art,drawRunner,drawGuardian,drawScholar,drawCommander});
+const pieces=require("./render/pieces.js")({C,world,art,theme,motion,cache,feedback});
+world.offsetX=pieces.offsetX;
+const units=require("./render/units.js")({C,world,art,pieces,drawRunner,drawGuardian,drawScholar,drawCommander});
 
 const {drawTexts,drawStudent,looks}=units;
 const zone={left:130,right:950,top:940,bottom:1190};
-const input={pressed:null,drag:null};
-const hud=require("./ui/hud.js")({C,world,art,keys,levels,zone,input,validAim,drawStudent,looks});
+const input={pressed:null,drag:null,showProfiles:false};
+const desk=require("./ui/desk.js")({art,world,C,theme});
+const hud=require("./ui/hud.js")({C,world,art,desk,keys,levels,zone,input,validAim,drawStudent,looks});
 const {
   menu,settingsButton,pauseButtons,results,battleControls,
   drawMenu,drawControls,drawEffects,drawAction,drawPause,drawResult
@@ -44,15 +54,18 @@ function resetRound() {
     freeTexts.push(...state.texts);
   }
   cancelTouch();
+  input.showProfiles=false;
   state = {
     phase:"countdown", paused:false, level, limit:hp, time:0, timer:C.countdown,
     towers:C.towerY.map(y => ({x:540,y,hp,flash:0,pending:0})),
     units:[], texts:[], effects:[], live:0, cds:{}, global:0,
     stats:[0,1].map(() => ({count:0, damage:0, byRole:{}})),
     nextAI:C.difficulty[level].interval, nextWave:C.difficulty[level].wave || Infinity,
+    firstTowerHit:[null,null], towerThreat:false,
     usedBurstCounter:false, nextSample:0, counter:null, winner:null
   };
   world.state=state;
+  feedback.observe();
 }
 function spawn(side, key, point) {
   if (state.live >= C.MAX_UNITS) return false;
@@ -65,7 +78,7 @@ function spawn(side, key, point) {
     x:point ? point.x : 240 + Math.random()*600,
     y:point ? C.towerY[1]+(point.y-274)*(C.towerY[0]-C.towerY[1])/1202 : C.towerY[side]+dir*C.spawnOffset,
     attackInterval:1/role.rate, attackCd:0, slowUntil:0, skillSlowUntil:0, healTimer:0,
-    chargeDone:false, slide:0, arrow:null, towerShotUntil:0, impact:null,
+    chargeDone:false, slide:0, strikePoint:null, arrow:null, towerShotUntil:0, impact:null,
     death:0, flash:0, moving:true, pending:0
   });
   state.units.push(unit);
@@ -81,6 +94,7 @@ function spawnPlayerUnit(key,point) {
   return true;
 }
 function update(dt) {
+  world.sidebar.refreshDay(dt);
   const s=state;
   if (s.paused || s.phase==="menu" || s.phase==="result") return;
   s.timer-=dt;
@@ -102,6 +116,13 @@ function update(dt) {
   ai();
   advanceSkills(dt);
   battle(dt);
+  feedback.observe();
+  // 只做提示：按无阻挡行进时间估算，拦住后立即解除，不修改攻击或伤害。
+  s.towerThreat=s.units.some(u=>u.side===1 && u.hp>0 && u.moving &&
+    s.towers[0].y-u.y-u.role.range<=u.role.speed*4);
+  for (let side=0;side<2;side++) {
+    if (s.firstTowerHit[side]===null && s.towers[side].hp<s.limit) s.firstTowerHit[side]=s.time;
+  }
   const a=s.towers[0].hp,b=s.towers[1].hp;
   if (a<=0 || b<=0 || s.timer<=1e-8) {
     cancelTouch();
@@ -118,6 +139,8 @@ function handleAction(action) {
   }
   if (action==="dismiss") sidebar.open=false;
   if (action==="visit") sidebar.activate();
+  if (state.paused && action==="profiles") input.showProfiles=true;
+  if (action==="back" || action==="resume") input.showProfiles=false;
   if (action==="pause") state.paused=true;
   if (action==="resume") state.paused=false;
   if (action==="next") resetRound();
@@ -140,7 +163,9 @@ function touch(x,y,action) {
     if (input.drag) { input.drag.x=x; input.drag.y=y; }
     return;
   }
-  const options=state.phase==="menu" ? hud.menuOptions() : state.phase==="result" ? results :
+  const options=state.paused && input.showProfiles ? hud.profileButtons :
+    state.phase==="menu" ? hud.menuOptions() :
+    state.phase==="result" ? results :
     state.paused ? pauseButtons : battleControls;
   const item=options.find(b=>x>=b.x && x<=b.x+b.w && y>=b.y && y<=b.y+b.h);
   if (action===true) {
@@ -173,19 +198,10 @@ function key(value) {
   if (/^[1-4]$/.test(value)) spawnPlayerUnit(keys[Number(value)-1]);
 }
 function init(canvas) {
-  // 部分小游戏运行时只提供 createCanvas，第二张画布用于缓存操场。
-  const cache=typeof tt.createOffscreenCanvas==="function"
-    ? tt.createOffscreenCanvas({type:"2d",width:C.width,height:C.height})
-    : tt.createCanvas();
-  background=null;
-  if (cache && cache!==canvas) {
-    cache.width=C.width;
-    cache.height=C.height;
-    const context=cache.getContext("2d");
-    if (context) {
-      field(context);
-      background=cache;
-    }
+  cache.init(canvas);
+  if (!background) {
+    background=cache.surface(C.width,C.height);
+    if (background) field(background.getContext("2d"));
   }
   resetRound();
   state.phase="menu";
@@ -193,23 +209,31 @@ function init(canvas) {
 }
 
 function draw(c) {
+  const menuScreen=state.phase==="menu";
+  if (!menuScreen) feedback.begin(c);
   if (background) c.drawImage(background,0,0);
   else field(c);
-  if (state.phase==="menu") return drawMenu(c);
+  if (menuScreen) return drawMenu(c);
   drawTower(c,1);
   drawTower(c,0);
   units.drawUnits(c);
   drawRoleEffects(c);
   drawEffects(c);
-  box(c,749,30,293,82,ink,24);
-  label(c,C.difficulty[level].name+" · "+Math.max(0,Math.ceil(state.timer))+" 秒",895,71,40,paper,268);
+  feedback.finish(c);
+  if (C.visual.v17Hud) desk.clock(c);
+  else {
+    box(c,778,30,274,82,ink,24);
+    label(c,C.difficulty[level].name+" · "+Math.max(0,Math.ceil(state.timer))+" 秒",915,71,40,paper,254);
+  }
   drawControls(c);
   drawTexts(c);
   hud.drawDeployment(c);
   drawTowerHealth(c,1);
   drawTowerHealth(c,0);
-  if (state.phase==="countdown") label(c,Math.ceil(state.timer),540,875,152,paper);
-  if (state.phase==="result") drawResult(c);
+  if (!C.visual.v17Hud && state.phase==="countdown") label(c,Math.ceil(state.timer),540,875,152,paper);
+  if (state.phase==="result") {
+    if (!feedback.frozen()) drawResult(c);
+  }
   else if (state.paused) drawPause(c);
   else drawAction(c,settingsButton);
 }

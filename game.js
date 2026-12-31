@@ -2,6 +2,20 @@ const canvas = tt.createCanvas();
 const info = tt.getSystemInfoSync();
 const cfg = require("./js/config.js");
 const game = require("./js/game.js");
+let running = true;
+let last = Date.now();
+let pending = false;
+let initialized = false;
+if (typeof tt.getLaunchOptionsSync==="function") {
+  game.onShow(tt.getLaunchOptionsSync());
+}
+tt.onShow(info => {
+  game.onShow(info);
+  last = Date.now();
+  running = true;
+  if (initialized && !pending) requestAnimationFrame(loop);
+});
+
 const dpr = Math.min(info.pixelRatio || 1, 2);
 const scale = Math.min(info.windowWidth / cfg.width, info.windowHeight / cfg.height);
 const offsetX = (info.windowWidth - cfg.width * scale) / 2;
@@ -11,10 +25,7 @@ canvas.height = info.windowHeight * dpr;
 const ctx = canvas.getContext("2d");
 ctx.scale(dpr, dpr);
 game.init(canvas);
-
-let running = true;
-let last = Date.now();
-let pending = false;
+initialized = true;
 function loop() {
   pending = false;
   if (!running) return;
@@ -31,12 +42,6 @@ function loop() {
   requestAnimationFrame(loop);
 }
 tt.onHide(() => { running = false; cancelInput(); });
-tt.onShow(info => {
-  game.onShow(info);
-  last = Date.now();
-  running = true;
-  if (!pending) requestAnimationFrame(loop);
-});
 function touch(point, down) {
   if (running && point) game.touch((point.clientX - offsetX) / scale, (point.clientY - offsetY) / scale, down);
 }

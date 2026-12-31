@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Running</title>
+<h1>第 25 秒增援对照 · 100 塔血</h1>
+<p>标准、挑战、地狱各取种子 101–110。仅此页面临时叠加增援，默认电脑照常出兵。仅我方塔掉血且最终获胜计入掉血后胜。按每秒 60 步推进，双方共用本局随机序列。</p>
+<pre id="report"></pre>
+<canvas id="preview" hidden></canvas>
+<script src="../preview/modules.js"></script>
+<script src="../preview/platform.js"></script>
+<script>
+const report=document.getElementById("report");
+const api=module.exports;
+const random=Math.random;
+const cards=hud.buttons.filter(b=>C.skills[b.key]);
+const fps=60;
+
+function simulate(difficulty,seed,wave,order) {
+  Math.random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
+  api.setDifficulty(difficulty);
+  api.resetRound();
+  const s=api.getState();
+  const tick=()=>api.update(1/fps);
+  for(let i=0;i<=C.countdown*fps && s.phase==="countdown";i++) tick();
+  if(s.phase!=="playing" || s.level!==difficulty || s.limit!==100) throw Error("开局配置不符");
+  let index=0, attempts=0, deployed=0;
+  const point={x:540,y:1065};
+  let critical=null, firstAlert=null;
+  for(let frame=1;frame<=(C.roundDuration+1)*fps && s.phase==="playing";frame++) {
+    tick();
+    if(firstAlert===null && s.towerThreat) firstAlert=s.time;
+    if(critical===null && s.towers[0].hp<=s.limit/4) critical=s.time;
+    if(s.phase!=="playing") break;
+    if(frame===25*fps && wave) {
+      for(const key of ["archer","guard","soldier"]) {
+        if(!spawn(1,key)) throw Error("增援出兵失败");
+      }
+    }
+    if(api.spawnPlayerUnit(order[index%4],point)) index++;
+    // 对照评审的用卡策略：每帧按概率尝试，瞄准列表中首个存活敌人。
+    if(Math.random()<0.008) {
+      const target=s.units.find(u=>u.side && u.hp>0);
+      if(!target) continue;
+      const key=["flag","frost","heal"][attempts++%3];
+      const card=cards.find(b=>b.key===key);
+      if(s.cds[key]>1e-8) continue;
+      api.touch(card.x+10,card.y+10,true);
+      api.touch(target.x,fieldY(target.y),false);
+      if (s.cds[key]===C.skills[key].cd) deployed++;
+    }
+  }
+  if(s.phase!=="result" || !index) throw Error("检查局时与出兵");
+  const [own,enemy]=s.towers.map(t=>t.hp);
+  const firstHit=s.firstTowerHit[0];
+  if (firstHit!==null && (firstAlert===null || firstAlert>firstHit)) throw Error("首次受击前缺少提醒");
+  const result={
+    own,enemy,time:s.time,deployed,
+    lead:firstHit===null?null:firstHit-firstAlert,
+    window:critical===null?null:s.time-critical
+  };
+  api.touch(540,1300,true);
+  api.touch(540,1300,false);
+  if(api.getState().phase!=="menu") throw Error("返回选档失败");
+  return result;
+}
+try {
+  api.init(surface);
+  report.textContent="档位 / 出兵 / 额外波 / 胜平负 / 双塔满血局 / 我方掉血后胜 / 中位秒 / 实放技能均数 / 告急到结束最短秒数 / 首次提醒到塔损最短秒数\n";
+  for(const level of ["normal","hard","hell"]) {
+    for(const order of [["allrounder","archer","guard","soldier"],["guard","archer","allrounder","soldier"]]) {
+      for(const wave of [false,true]) {
+        const games=Array.from({length:10},(_,i)=>simulate(level,101+i,wave,order));
+        const count=fn=>games.filter(fn).length;
+        const times=games.map(g=>g.time).sort((a,b)=>a-b);
+        const scores=[count(g=>g.own>g.enemy),count(g=>g.own===g.enemy),count(g=>g.own<g.enemy)];
+        const leads=games.filter(g=>g.lead!==null).map(g=>g.lead);
+        const windows=games.filter(g=>g.window!==null).map(g=>g.window);
+        report.textContent+=[level,order[0],wave,scores.join("/"),count(g=>g.own===100&&g.enemy===100),
+          count(g=>g.own<100&&g.own>g.enemy),((times[4]+times[5])/2).toFixed(2),
+          games.reduce((n,g)=>n+g.deployed,0)/10,windows.length?Math.min(...windows).toFixed(2):"—",leads.length?Math.min(...leads).toFixed(2):"—"].join(" ")+"\n";
+      }
+    }
+  }
+  document.title="PASS";
+} catch(error) {
+  document.title="FAIL";
+  report.textContent+=error.stack;
+} finally {
+  Math.random=random;
+}
+</script>

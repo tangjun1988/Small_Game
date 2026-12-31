@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Running</title>
+<canvas id="preview" hidden width="1080" height="1920"></canvas>
+<pre id="report"></pre>
+<script src="../preview/modules.js"></script>
+<script src="../preview/platform.js"></script>
+<script>
+// 仅统计主画布的绘制指令。冷启动缓存单独创建；不采样代理自身的调用开销。
+(function(){
+  const api=module.exports;
+  const report=document.getElementById("report");
+  const original=Math.random;
+  const context=surface.getContext("2d");
+  const methods=new Map();
+  let count;
+  const proxy=new Proxy(context,{
+    get(obj,key){
+      if(typeof obj[key]!=="function")return obj[key];
+      if(!methods.has(key))methods.set(key,(...args)=>{
+        count.calls++;
+        if(key==="fill")count.fills++;
+        if(key==="fillText")count.texts++;
+        if(key==="save")count.saves++;
+        return obj[key](...args);
+      });
+      return methods.get(key);
+    },
+    set(obj,key,value){obj[key]=value;return true}
+  });
+  function check(test,message){if(!test)throw Error(message)}
+  function measure(){
+    for(let k=0;k<10;k++){
+      count={calls:0,fills:0,texts:0,saves:0};
+      api.draw(proxy);
+    }
+    return {...count};
+  }
+  try {
+    let seed=101;
+    Math.random=()=>((seed=1664525*seed+1013904223)>>>0)/4294967296;
+    api.init(surface);
+    api.setDifficulty("hell");
+    api.resetRound();
+    const round=api.getState();
+    for(let i=0;i<200;i++)api.update(1/60);
+    round.nextAI=round.nextWave=Infinity;
+    const roster=Object.keys(C.roles);
+    while(round.live<160){
+      const i=round.live;
+      check(spawn(i%2,roster[i%roster.length],{x:140+i%11*80,y:460+Math.floor(i/11)*64}),"spawn");
+    }
+    for(const key of keys)round.cds[key]=0;
+    round.global=0;
+    const before=JSON.stringify(round);
+    report.textContent="160: "+JSON.stringify(measure());
+    check(before===JSON.stringify(round),"draw changed battle state");
+    check(count.calls<=10000,"budget");
+    for(const u of round.units)u.hp*=.6;
+    report.textContent+=" damaged: "+JSON.stringify(measure());
+    document.title="PASS";
+  }catch(e){document.title="FAIL";report.textContent+=e.stack}
+  finally{Math.random=original;}
+})();
+</script>

@@ -9,6 +9,7 @@ module.exports = function createUnits({world,art,drawRunner,drawGuardian,drawSch
     soldier:{half:20,head:26,face:-14,top:-49}
   };
   function drawStudent(c,u,look,color,step) {
+    if(C.visual.v17Units) return pieces.student(c,u,look,color,step);
     if (u.key==="archer") return drawScholar(c,u,look,color,step);
     if (u.key==="allrounder") return drawCommander(c,u,look,color,step);
     if (u.key==="guard") return drawGuardian(c,u,look,color,step);
@@ -33,6 +34,7 @@ module.exports = function createUnits({world,art,drawRunner,drawGuardian,drawSch
     dot(c,11,y+5,4,ink);
   }
   function drawUnits(c) {
+    if(C.visual.v17Units) return pieces.drawUnits(c);
     for (const u of world.state.units) {
       const look=looks[u.key] || uniform;
       const archer=u.key==="archer";
@@ -49,13 +51,20 @@ module.exports = function createUnits({world,art,drawRunner,drawGuardian,drawSch
         c.scale(u.death*4,u.death*4);
       }
       if (u.flash) c.rotate(-u.dir*u.flash*2);
+      // 足下的队色不受受击闪白影响，保持落点和范围技能一致。
+      c.save();
+      c.translate(0,38);
+      c.scale(1,0.25);
+      dot(c,0,0,look.half+12,ink);
+      dot(c,0,0,look.half+7,u.side?enemyLife:blue);
+      c.restore();
       drawStudent(c,u,look,color,step);
       if (Math.max(u.slowUntil,u.skillSlowUntil)>world.state.time) box(c,-24,48,48,6,"#afeaff");
       c.restore();
     }
-    // 最后一层统一画满血和受伤血条，避免后生成的同学盖住前人的血量。
+    // 满血时隐藏血条，降低重叠。
     for (const u of world.state.units) {
-      if (u.hp<=0) continue;
+      if (u.hp<=0 || u.hp>=u.maxHP) continue;
       const ratio=Math.max(0,Math.min(1,u.hp/u.maxHP));
       const x=u.x-34,y=fieldY(u.y)+u.slide+(looks[u.key] || uniform).top-21;
       box(c,x-3,y-3,74,16,ink,7);
@@ -63,6 +72,7 @@ module.exports = function createUnits({world,art,drawRunner,drawGuardian,drawSch
     }
   }
   function drawTexts(c) {
+    if(C.visual.v17Units) return pieces.drawTexts(c);
     for (const f of world.state.texts) {
       c.globalAlpha=f.life/0.6;
       label(c,f.text,f.x,f.y-40*(1-c.globalAlpha),f.heavy?62:48,f.text[0]==="+"?"#095239":"#952231");

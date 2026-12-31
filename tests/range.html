@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Running</title>
+<pre id="report"></pre>
+<script src="../preview/modules.js"></script>
+<script>
+try {
+  const report=document.getElementById("report");
+  const game=module.exports;
+  const originalAttack=combat.attack;
+  function duel(order,delay,offset) {
+    resetRound();
+    state.phase="playing";
+    state.timer=C.roundDuration;
+    state.nextAI=state.nextWave=Infinity;
+    const hits=[];
+    combat.attack=(actor,target)=>{
+      if (target.role) hits.push([actor.key,state.time,target.key]);
+      originalAttack(actor,target);
+    };
+    const deploy=key=>game.spawnPlayerUnit(key,{x:540,y:1000});
+    if (!deploy(order[0])) throw Error("first placement");
+    spawn(1,"soldier",{x:540+offset,y:fieldY(440)});
+    const enemy=state.units[1];
+    for (let frame=0;frame<900 && enemy.hp>0;frame++) {
+      if (order[1] && frame===delay*60 && !deploy(order[1])) throw Error("second placement");
+      game.update(1/60);
+    }
+    const leaderHits=hits.filter(h=>h[0]==="allrounder");
+    const returns=hits.filter(h=>h[0]==="soldier");
+    return [leaderHits.length,returns.filter(h=>h[2]==="allrounder").length,
+      returns.filter(h=>h[2]==="guard").length,leaderHits.length?leaderHits[0][1].toFixed(2):"-",
+      returns.length?returns[0][1].toFixed(2):"-",state.time.toFixed(2)];
+  }
+  try {
+    report.textContent="第一手+第二手 / 间隔秒 / 班长出手 / 班长挨打 / 体委挨打 / 班长首次命中 / 敌方首次命中 / 结束秒\n";
+    for(const order of [["allrounder"],["guard","allrounder"],["allrounder","guard"]]){
+      for (const delay of order.length===1?[0]:[0.75,1,1.5,2]){
+        const row=duel(order,delay,0);
+        if(String(row)!==String(duel(order,delay,320))) throw Error("offset");
+        const expected=order.length===1?[9,8,0]:order[0]==="guard"?[5,0,5]:delay===2?[6,3,2]:[6,2,3];
+        if (String(row.slice(0,3))!==String(expected)) throw Error("出手次数变化 "+row);
+        report.textContent+=order.map(k=>C.roles[k].name).join("+")+" "+delay+" "+row.join(" ")+"\n";
+      }
+    }
+    document.title="PASS";
+  } finally {combat.attack=originalAttack;}
+} catch(e){document.title=e.message}
+</script>

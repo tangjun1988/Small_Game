@@ -84,6 +84,13 @@ module.exports = function createCombat({C,world,freeTexts,fieldY}) {
   }
   function attack(u,target) {
     u.attackCd+=u.attackInterval;
+    // 只记录出手时的落点，避免敌人被击退或对象复用后拖动轨迹。
+    if (u.key==="allrounder" || u.key==="guard" || u.key==="soldier") {
+      const point=u.strikePoint || (u.strikePoint={});
+      point.x=target.x;
+      point.y=fieldY(target.y)+(target.slide || 0)-(target.role?18:48);
+      point.time=world.state.time;
+    }
     if (u.key==="archer") {
       u.towerShotUntil=target.role?0:world.state.time+0.35;
       const arrow=u.arrow || (u.arrow={});

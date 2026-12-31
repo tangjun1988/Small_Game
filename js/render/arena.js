@@ -1,6 +1,7 @@
-module.exports = function createArena({C,world,art}) {
+module.exports = function createArena({C,world,art,campus}) {
   const {enemyLife,ink,paper,box,dot,label,fieldY,facet}=art;
   function field(c) {
+    if(C.visual.v17Scene) return campus.field(c);
     box(c,0,0,1080,1920,"#df7954");
     for (let i=0;i<3;i++) box(c,16+i*23,52+i*18,1048-i*46,1580-i*36,paper,240);
     box(c,76,96,928,1530,"#44ad83",202);
@@ -98,6 +99,16 @@ module.exports = function createArena({C,world,art}) {
     const t=world.state.towers[side], skin=towerSkins[side];
     const ratio=Math.max(0,Math.min(1,t.hp/world.state.limit));
     const x=t.x, y=fieldY(t.y)-219;
+    const danger=ratio>0 && ratio<=0.25;
+    const incoming=side===0 && world.state.towerThreat;
+    if ((danger || incoming) && world.state.phase==="playing") {
+      const pulse=0.5+0.5*Math.sin(world.state.time*6);
+      const glow=danger?"rgba(255,79,42,":"rgba(255,196,54,";
+      box(c,x-180,y-48,360,95,glow+(0.42+0.55*pulse)+")",26);
+      const warning=side?"可攻":danger?"告急":"回防";
+      box(c,x-316,y-34,124,68,danger?"#ab3322":ink,18);
+      label(c,warning,x-254,y,38,paper);
+    }
     box(c,x-171,y-39,342,77,ink,20);
     label(c,skin.name,x-105,y-11,33,skin.edge);
     label(c,Number(t.hp.toFixed(2))+" / "+world.state.limit,x+51,y-11,37,paper,207);

@@ -1,6 +1,8 @@
-module.exports = function createCanvas(C) {
-  const enemyLife="#ff3c48";
-  const ink="#162943", paper="#fff9e6", blue="#397cf2", gold="#ffd047";
+module.exports = function createCanvas(C,theme) {
+  const T=theme.colors;
+  const {enemyLife,ink,paper,blue,gold}=C.visual.v17Scene?
+    {enemyLife:T.alarm,ink:T.ink,paper:T.chalk,blue:T.navy,gold:T.bell}:
+    {enemyLife:"#ff3c48",ink:"#162943",paper:"#fff9e6",blue:"#397cf2",gold:"#ffd047"};
   function paint(c,color,line) {
     c.fillStyle=color;
     c.fill();
@@ -27,7 +29,7 @@ module.exports = function createCanvas(C) {
     paint(c,color,line);
   }
   function label(c,t,x,y,size,color=ink,width=1020) {
-    c.font="bold "+size+"px sans-serif";
+    c.font="bold "+size+"px "+(C.visual.v17Hud?theme.font:"sans-serif");
     c.textAlign="center";
     c.textBaseline="middle";
     c.fillStyle=color;
@@ -45,5 +47,5 @@ module.exports = function createCanvas(C) {
     paint(c,color);
   }
 
-  return {enemyLife,ink,paper,blue,gold,paint,box,dot,label,fieldY,facet};
+  return {theme,enemyLife,ink,paper,blue,gold,paint,box,dot,label,fieldY,facet};
 };

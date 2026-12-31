@@ -1,6 +1,6 @@
 module.exports = function createCommander({world,art,motion}) {
   const {ink,paper,box,dot,facet,gold}=art;
-  const {swingPhase,swingWind,swingArc}=motion;
+  const {aimAngle,swingPhase,swingWind,swingArc}=motion;
   // 班长的碎发、领口与挂绳共用静态顶点。动作不写回单位，避免影响出手时刻。
   const captainFringe=[-31,-47,-27,-62,-17,-63,-9,-74,-6,-66,10,-72,23,-66,31,-52,30,-27,22,-39,15,-48,19,-36,7,-42,2,-51,-7,-43,-16,-40,-12,-48,-25,-36,-29,-24];
   const captainPart=[-20,-57,-8,-60,0,-57,-11,-55,-23,-51];
@@ -46,6 +46,7 @@ module.exports = function createCommander({world,art,motion}) {
     const wind=swingWind(pose);
     const arc=swingArc(pose);
     const body=(arc-0.35*wind)*(u.moving?0.6:1);
+    const aim=arc?aimAngle(u):0;
     const slap=arc;
     const beat=whistleBeat(u)*(1-slap-wind)*(1-hit);
     const mark=down || u.moving || hit || pose?0:Math.max(0,1-Math.abs(phase-0.48)/0.32);
@@ -65,7 +66,7 @@ module.exports = function createCommander({world,art,motion}) {
       }
     }
     c.save();
-    c.translate(body*dir*3,6*sink+2*hit+2*wind);
+    c.translate(body*dir*3+6*arc*Math.cos(aim),6*sink+2*hit+2*wind+7*arc*Math.sin(aim));
     c.rotate(dir*(0.12*arc-0.14*wind));
     box(c,-28,-17,56,49,color,10,5);
     box(c,-6,-12,12,34,paper,4);
@@ -106,8 +107,9 @@ module.exports = function createCommander({world,art,motion}) {
     }
     // 身侧夹紧、受击横挡、接敌横拍；红笔随点名动作在纸上划动。
     c.save();
-    c.translate(-53+hit*4+91*wind+34*arc,3-beat*4-37*wind+13*arc);
-    c.rotate(-0.08-0.96*wind+1.35*arc+hit*0.98);
+    c.translate(-53+hit*4+29*wind+(53+44*Math.cos(aim))*arc,
+                3-beat*4-37*wind+(43*Math.sin(aim)-21)*arc);
+    c.rotate(-0.08-0.96*wind+(aim+1.65)*arc+hit*0.98);
     drawClipboard(c,mark,false,pose>=3 && pose<4?1:0);
     dot(c,13,12,7,skin,3);
     c.restore();

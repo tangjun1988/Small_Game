@@ -1,6 +1,6 @@
 module.exports = function createGuardian({world,art,motion}) {
   const {ink,paper,box,dot,facet}=art;
-  const {swingPhase,swingWind,swingArc}=motion;
+  const {aimAngle,swingPhase,swingWind,swingArc}=motion;
   // 体委：运动背心与计时器。顶点只在加载时创建，动作从原有战斗时钟读取。
   const steel="#c7d6e8";
   const guardRed="#c44a32", watchHand="#dd3544";
@@ -48,6 +48,7 @@ module.exports = function createGuardian({world,art,motion}) {
     const wind=swingWind(pose);
     const arc=swingArc(pose);
     const body=(arc-0.35*wind)*(u.moving?0.6:1);
+    const aim=arc?aimAngle(u):0;
     const hit=u.flash?Math.min(1,u.flash/0.12):0;
     const press=arc;
     const phase=(now+(u.x||0)*0.006)%2.6;
@@ -74,7 +75,7 @@ module.exports = function createGuardian({world,art,motion}) {
       }
     }
     c.save();
-    c.translate(0,6*knee+fold*15-dir*(4*lunge+5*body));
+    c.translate(7*arc*Math.cos(aim),6*knee+fold*15-dir*4*lunge+7*body*Math.sin(aim));
     c.rotate(-dir*(0.07*press+0.55*fold));
     const open=down?0:Math.max(0,1-Math.abs(impactAge-0.1)/0.12);
     // 撞击瞬间先收肘，再横向拨开；常规出拳不重复这次动作。

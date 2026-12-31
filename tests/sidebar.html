@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Running</title>
+<pre id="report"></pre>
+<canvas id="preview" hidden></canvas>
+<script src="../preview/modules.js"></script>
+<script src="../preview/platform.js"></script>
+<script>
+const launchFixture={launch_from:"homepage",location:"sidebar_card"};
+const values=new Map();
+let show,hide,visits=0,rewards=0;
+tt.getLaunchOptionsSync=()=>launchFixture;
+tt.onShow=fn=>show=fn;
+tt.onHide=fn=>hide=fn;
+tt.getStorageSync=key=>values.get(key);
+tt.setStorageSync=(key,value)=>values.set(key,value);
+tt.checkScene=opts=>opts.success({isExist:true});
+tt.showToast=()=>rewards++;
+tt.navigateToScene=opts=>{
+  if(opts.scene!=="sidebar") throw Error("侧边栏参数错误");
+  visits++;
+  opts.complete();
+};
+window.requestAnimationFrame=()=>0;
+</script>
+<script src="../game.js"></script>
+<script>
+(function(){
+  const report=document.getElementById("report");
+  function check(ok,message) {
+    if(!ok) throw Error(message);
+    report.textContent+=message+" ✓\n";
+  }
+  function tapButton(b) {
+    game.touch(b.x+b.w/2,b.y+b.h/2,true);
+    game.touch(b.x+b.w/2,b.y+b.h/2,false);
+    game.draw(ctx);
+  }
+  const RealDate=Date;
+  try {
+    const side=world.sidebar;
+    check(side.available && side.open && side.returned,"冷启动识别");
+    hide();
+    show({});
+    check(!side.open && !side.returned,"普通热启动覆盖旧来源");
+    tapButton(hud.menuOptions().at(-1));
+    tapButton(hud.menuOptions()[0]);
+    check(visits===1 && !side.claimed,"跳转不直接领奖");
+    hide();
+    show(launchFixture);
+    tapButton(hud.menuOptions()[0]);
+    check(side.claimed && rewards===1 && require("./sidebar.js")().claimed,"侧边栏重进领取并在重启后保持");
+    tapButton(hud.menuOptions().at(-1));
+    tapButton(hud.menuOptions()[0]);
+    check(rewards===1 && visits===1 && !side.open,"已领入口保留且不重复领取");
+    window.Date=class extends RealDate {constructor(){super();this.setDate(this.getDate()+1)}};
+    show({});
+    check(!side.claimed && !side.returned,"次日普通进入不自动领奖");
+    show(launchFixture);
+    tapButton(hud.menuOptions()[0]);
+    check(side.claimed && rewards===2,"次日复访可重新领取");
+    document.title="PASS";
+  }catch(e){
+    document.title="FAIL";
+    report.textContent+=e.stack;
+  }finally{window.Date=RealDate}
+})();
+</script>

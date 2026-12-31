@@ -1,6 +1,6 @@
 module.exports = function createRunner({world,art,motion}) {
   const {ink,paper,box,dot,facet}=art;
-  const {swingPhase,swingWind,swingArc}=motion;
+  const {aimAngle,swingPhase,swingWind,swingArc}=motion;
   const canvasBag="#ff9a62", capSky="#bfe0ff";
   const runnerSideHair=[-27,-26,-31,-8,-36,4,-27,1,-30,9,-20,3,-21,-9,-17,-22];
   const runnerFringe=[-25,-28,-25,-10,-17,-21,-13,-16,-9,-24,3,-19,1,-25,16,-20,23,-12,26,-28];
@@ -15,6 +15,7 @@ module.exports = function createRunner({world,art,motion}) {
     const wind=swingWind(pose);
     const arc=swingArc(pose);
     const body=(arc-0.35*wind)*(u.moving?0.6:1);
+    const aim=arc?aimAngle(u):0;
     const cycle=(now+(u.x||0)*0.009)%2.2;
     const idle=!moving && !down && !pose && !u.flash;
     const tug=idle?Math.max(0,1-Math.abs(cycle-1.45)/0.22):0;
@@ -42,7 +43,7 @@ module.exports = function createRunner({world,art,motion}) {
       c.restore();
     }
     c.save();
-    c.translate(-5*lean-4*body,6*sit+hit*2-bounce);
+    c.translate(-5*lean+7*body*Math.cos(aim),6*sit+hit*2-bounce+6*body*Math.sin(aim));
     c.rotate(-0.16*lean-0.13*push);
     box(c,-20,-16,40,44,color,9,4);
     box(c,-5,-11,10,32,paper,3);
